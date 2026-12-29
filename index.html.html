@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Новогоднее настроение</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bad+Script&family=Russo+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Nunito', sans-serif;
+            color: #fff;
+            user-select: none;
+        }
+
+        /* Постоянный новогодний фон */
+        .bg {
+            position: fixed;
+            inset: 0;
+            background-color: #120818;
+            background-image: url('fon.jpg'), url('2.jpg'), url('https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&fit=crop&w=1920&q=80');
+            background-size: cover;
+            background-position: center;
+            z-index: -2;
+            transform: scale(1.03);
+        }
+
+        .bg-overlay {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(15, 5, 25, 0.25) 0%, rgba(5, 2, 12, 0.65) 100%);
+            z-index: -1;
+        }
+
+        /* Снег */
+        #snowCanvas {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Салют */
+        #fireworksCanvas {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 5;
+            display: none;
+        }
+
+        /* Основной контейнер */
+        .wrapper {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 28px 20px 40px;
+        }
+
+        /* Заголовок сверху */
+        header h1 {
+            font-family: 'Russo One', sans-serif;
+            font-size: clamp(1.8rem, 4.5vw, 3.4rem);
+            text-align: center;
+            letter-spacing: 2px;
+            background: linear-gradient(180deg, #fff8d6 0%, #ffd700 55%, #ff9900 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 4px 12px rgba(0,0,0,0.8)) drop-shadow(0 0 18px rgba(255, 200, 50, 0.5));
+        }
+
+        /* Сцена по центру */
+        main {
+            flex: 1;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .stage {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.5s ease forwards;
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .stage.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* Текст вопроса */
+        .question-text {
+            font-size: clamp(1.3rem, 3vw, 2.2rem);
+            font-weight: 800;
+            line-height: 1.4;
+            margin-bottom: 32px;
+            padding: 20px 28px;
+            background: rgba(15, 8, 30, 0.65);
+            backdrop-filter: blur(8px);
+            border-radius: 24px;
+            border: 2px solid rgba(255, 215, 0, 0.5);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5), 0 0 25px rgba(255, 215, 0, 0.2);
+            text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+        }
+
+        /* Кнопки */
+        .btn {
+            font-family: 'Russo One', sans-serif;
+            font-size: clamp(1.2rem, 2.5vw, 1.7rem);
+            padding: 18px 48px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            color: #4a0e0e;
+            background: linear-gradient(180deg, #fff3b0 0%, #ffd000 50%, #ff9900 100%);
+            box-shadow: 0 8px 0 #b35900, 0 12px 30px rgba(0,0,0,0.6), 0 0 25px rgba(255, 200, 0, 0.6);
+            transition: all 0.15s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px) scale(1.03);
+            box-shadow: 0 11px 0 #b35900, 0 16px 35px rgba(0,0,0,0.7), 0 0 35px rgba(255, 220, 50, 0.9);
+        }
+
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 3px 0 #b35900, 0 6px 15px rgba(0,0,0,0.6);
+        }
+
+        /* Слайд-шоу */
+        .slide-frame {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            border-radius: 22px;
+            border: 3px solid #ffd700;
+            box-shadow: 0 15px 45px rgba(0,0,0,0.75), 0 0 35px rgba(255, 200, 0, 0.4);
+            margin-bottom: 24px;
+            max-width: 92vw;
+        }
+
+        .slide-frame img {
+            display: block;
+            max-width: min(82vw, 620px);
+            max-height: 54vh;
+            width: auto;
+            height: auto;
+            border-radius: 14px;
+            object-fit: contain;
+            transition: opacity 0.3s ease;
+        }
+
+        .slide-counter {
+            font-size: 1rem;
+            color: #ffe680;
+            margin-bottom: 16px;
+            font-weight: 600;
+            text-shadow: 0 2px 4px #000;
+        }
+
+        /* Финальная сцена */
+        .final-card {
+            padding: 36px 44px;
+            border-radius: 28px;
+            border: 3px solid #ffd700;
+            background-image:
+                linear-gradient(rgba(10, 4, 22, 0.55), rgba(10, 4, 22, 0.55)),
+                url('fon.jpg'), url('2.jpg'),
+                url('https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&fit=crop&w=1920&q=80');
+            background-size: cover;
+            background-position: center;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.8), 0 0 45px rgba(255, 215, 0, 0.5);
+            backdrop-filter: blur(3px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            max-width: 92vw;
+        }
+
+        #stage-final .final-title {
+            font-family: 'Bad Script', cursive;
+            font-size: clamp(2rem, 5.2vw, 4.8rem);
+            line-height: 1.15;
+            color: #fff;
+            text-shadow:
+                0 0 15px #ffd700,
+                0 0 35px #ff8c00,
+                0 0 65px #ff0055,
+                4px 4px 0 #8b0000;
+            margin-bottom: 20px;
+            animation: pulseTitle 1.8s infinite alternate ease-in-out;
+        }
+
+        @keyframes pulseTitle {
+            from { transform: scale(1); filter: brightness(1); }
+            to { transform: scale(1.06); filter: brightness(1.25); }
+        }
+
+        .emojis-row {
+            font-size: clamp(2rem, 5vw, 3.6rem);
+            line-height: 1.4;
+            letter-spacing: 8px;
+            filter: drop-shadow(0 4px 12px rgba(0,0,0,0.8));
+            animation: bounceEmoji 1.5s infinite alternate ease-in-out;
+        }
+
+        @keyframes bounceEmoji {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-10px); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg"></div>
+    <div class="bg-overlay"></div>
+    <canvas id="snowCanvas"></canvas>
+    <canvas id="fireworksCanvas"></canvas>
+
+    <div class="wrapper">
+        <header>
+            <h1>Новогоднее настроение</h1>
+        </header>
+
+        <main>
+            <!-- Сцена 1 -->
+            <section class="stage active" id="stage-start">
+                <button class="btn" id="btnStart">Начать</button>
+            </section>
+
+            <!-- Сцена 2 -->
+            <section class="stage" id="stage-ready">
+                <div class="question-text">
+                    Что-то ты загрустил(а).<br>Ты готов(а) зарядиться новогодним настроением?
+                </div>
+                <button class="btn" id="btnReady">Готов(а)</button>
+            </section>
+
+            <!-- Сцена 3 -->
+            <section class="stage" id="stage-slideshow">
+                <div class="slide-frame">
+                    <img id="slideImage" src="" alt="Новогодняя картинка">
+                </div>
+                <div class="slide-counter" id="slideCounter">1 / 6</div>
+                <button class="btn" id="btnNext">Далее</button>
+            </section>
+
+            <!-- Сцена 4 -->
+            <section class="stage" id="stage-final">
+                <div class="final-card">
+                    <div class="final-title">С наступающим новым годом!</div>
+                    <div class="emojis-row">🎄🎅🎁✨❄️🎆🥂🔔⛄🎉</div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <audio id="bgAudio" src="jingle-bells-rock.mp3" loop preload="auto"></audio>
+
+    <script>
+        const stageStart = document.getElementById('stage-start');
+        const stageReady = document.getElementById('stage-ready');
+        const stageSlideshow = document.getElementById('stage-slideshow');
+        const stageFinal = document.getElementById('stage-final');
+
+        const btnStart = document.getElementById('btnStart');
+        const btnReady = document.getElementById('btnReady');
+        const btnNext = document.getElementById('btnNext');
+
+        const slideImage = document.getElementById('slideImage');
+        const slideCounter = document.getElementById('slideCounter');
+        const fireworksCanvas = document.getElementById('fireworksCanvas');
+
+        const slides = [
+            { local: '1_new.jpg', fallback: 'https://images.unsplash.com/photo-1513297887119-d46091b24bfa?auto=format&fit=crop&w=800&q=80' },
+            { local: '2.jpg', fallback: 'https://images.unsplash.com/photo-1543589077-47d81606c1bf?auto=format&fit=crop&w=800&q=80' },
+            { local: '3_new.jpg', fallback: 'https://images.unsplash.com/photo-1513201099705-a9746e1e201f?auto=format&fit=crop&w=800&q=80' },
+            { local: '4.jpg', fallback: 'https://images.unsplash.com/photo-1513883049090-d0b7439799bf?auto=format&fit=crop&w=800&q=80' },
+            { local: '5.jpg', fallback: 'https://images.unsplash.com/photo-1482517967863-00e15c9b44be?auto=format&fit=crop&w=800&q=80' },
+            { local: '6_new.jpg', fallback: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=800&q=80' }
+        ];
+
+        let currentSlide = 0;
+
+        function showStage(stage) {
+            [stageStart, stageReady, stageSlideshow, stageFinal].forEach(s => s.classList.remove('active'));
+            stage.classList.add('active');
+        }
+
+        function loadSlide(index) {
+            const item = slides[index];
+            slideImage.onerror = function () {
+                this.onerror = null;
+                this.src = item.fallback;
+            };
+            slideImage.src = item.local;
+            slideCounter.textContent = `${index + 1} / ${slides.length}`;
+        }
+
+        btnStart.addEventListener('click', () => {
+            startMusic();
+            showStage(stageReady);
+        });
+
+        btnReady.addEventListener('click', () => {
+            currentSlide = 0;
+            loadSlide(currentSlide);
+            showStage(stageSlideshow);
+        });
+
+        btnNext.addEventListener('click', () => {
+            currentSlide++;
+            if (currentSlide < slides.length) {
+                loadSlide(currentSlide);
+            } else {
+                showFinale();
+            }
+        });
+
+        function showFinale() {
+            showStage(stageFinal);
+            fireworksCanvas.style.display = 'block';
+            startFireworks();
+        }
+
+        /* ==================== МУЗЫКА ==================== */
+        let audioCtx = null;
+        let musicPlaying = false;
+        let musicTimer = null;
+        let customAudio = document.getElementById('bgAudio');
+
+        function startMusic() {
+            if (musicPlaying) return;
+            musicPlaying = true;
+            customAudio.play().catch(() => {});
+
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            scheduleJingleRock();
+        }
+
+        function playTone(freq, startTime, duration, type = 'sawtooth', volume = 0.12) {
+            if (!musicPlaying) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, startTime);
+
+            gain.gain.setValueAtTime(0.001, startTime);
+            gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(startTime);
+            osc.stop(startTime + duration + 0.02);
+        }
+
+        function playPerc(startTime, isSnare = false) {
+            if (!musicPlaying) return;
+            const bufferSize = audioCtx.sampleRate * 0.12;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.03));
+            }
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = isSnare ? 'bandpass' : 'highpass';
+            filter.frequency.value = isSnare ? 1800 : 5000;
+
+            const gain = audioCtx.createGain();
+            gain.gain.value = isSnare ? 0.16 : 0.07;
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            noise.start(startTime);
+        }
+
+        const melody = [
+            329.63, 329.63, 329.63, 0, 329.63, 329.63, 329.63, 0,
+            329.63, 392.00, 523.25, 587.33, 659.25, 0, 0, 0,
+            587.33, 587.33, 587.33, 587.33, 587.33, 587.33, 659.25, 587.33, 523.25, 0, 0, 0,
+            523.25, 523.25, 523.25, 523.25, 523.25, 523.25, 587.33, 659.25, 523.25, 0, 0, 0,
+            440.00, 440.00, 440.00, 440.00, 440.00, 392.00, 440.00, 493.88, 0, 0, 0, 0
+        ];
+
+        function scheduleJingleRock() {
+            if (!musicPlaying) return;
+            const now = audioCtx.currentTime + 0.05;
+            const bpm = 148;
+            const beat = 60 / bpm;
+            const step = beat / 2;
+
+            melody.forEach((freq, i) => {
+                const t = now + i * step;
+                if (i % 4 === 0) playPerc(t, false);
+                if (i % 4 === 2) playPerc(t, true);
+
+                if (freq > 0) {
+                    playTone(freq, t, step * 0.85, 'triangle', 0.15);
+                    playTone(freq / 2, t, step * 0.75, 'sawtooth', 0.06);
+                }
+            });
+
+            const totalDuration = melody.length * step * 1000;
+            musicTimer = setTimeout(scheduleJingleRock, totalDuration);
+        }
+
+        /* ==================== СНЕГ ==================== */
+        const snowCanvas = document.getElementById('snowCanvas');
+        const snowCtx = snowCanvas.getContext('2d');
+        let snowflakes = [];
+
+        function resizeSnow() {
+            snowCanvas.width = window.innerWidth;
+            snowCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeSnow);
+        resizeSnow();
+
+        for (let i = 0; i < 90; i++) {
+            snowflakes.push({
+                x: Math.random() * snowCanvas.width,
+                y: Math.random() * snowCanvas.height,
+                r: Math.random() * 3 + 1,
+                speedY: Math.random() * 1.2 + 0.4,
+                speedX: Math.random() * 0.8 - 0.4,
+                alpha: Math.random() * 0.6 + 0.3
+            });
+        }
+
+        function drawSnow() {
+            snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+            snowCtx.fillStyle = '#ffffff';
+            snowflakes.forEach(f => {
+                snowCtx.globalAlpha = f.alpha;
+                snowCtx.beginPath();
+                snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                snowCtx.fill();
+
+                f.y += f.speedY;
+                f.x += f.speedX;
+
+                if (f.y > snowCanvas.height) {
+                    f.y = -5;
+                    f.x = Math.random() * snowCanvas.width;
+                }
+                if (f.x > snowCanvas.width) f.x = 0;
+                if (f.x < 0) f.x = snowCanvas.width;
+            });
+            snowCtx.globalAlpha = 1;
+            requestAnimationFrame(drawSnow);
+        }
+        drawSnow();
+
+        /* ==================== САЛЮТ ==================== */
+        const fwCtx = fireworksCanvas.getContext('2d');
+        let particles = [];
+        let fireworksActive = false;
+
+        function resizeFireworks() {
+            fireworksCanvas.width = window.innerWidth;
+            fireworksCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeFireworks);
+        resizeFireworks();
+
+        function createExplosion(x, y) {
+            const colors = ['#ffd700', '#ff3b5c', '#00e5ff', '#7cff4f', '#ff77ff', '#ffffff', '#ff9900'];
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            for (let i = 0; i < 65; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 5 + 1.5;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    alpha: 1,
+                    color,
+                    size: Math.random() * 2.5 + 1.2
+                });
+            }
+        }
+
+        function startFireworks() {
+            if (fireworksActive) return;
+            fireworksActive = true;
+
+            const loop = () => {
+                fwCtx.globalCompositeOperation = 'destination-out';
+                fwCtx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+                fwCtx.fillRect(0, 0, fireworksCanvas.width, fireworksCanvas.height);
+                fwCtx.globalCompositeOperation = 'source-over';
+
+                if (Math.random() < 0.07) {
+                    createExplosion(
+                        Math.random() * fireworksCanvas.width * 0.8 + fireworksCanvas.width * 0.1,
+                        Math.random() * fireworksCanvas.height * 0.5 + fireworksCanvas.height * 0.1
+                    );
+                }
+
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.045;
+                    p.vx *= 0.985;
+                    p.vy *= 0.985;
+                    p.alpha -= 0.014;
+
+                    if (p.alpha <= 0) {
+                        particles.splice(i, 1);
+                        continue;
+                    }
+
+                    fwCtx.globalAlpha = p.alpha;
+                    fwCtx.fillStyle = p.color;
+                    fwCtx.beginPath();
+                    fwCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    fwCtx.fill();
+                }
+                fwCtx.globalAlpha = 1;
+                requestAnimationFrame(loop);
+            };
+            loop();
+        }
+    </script>
+</body>
+</html>
